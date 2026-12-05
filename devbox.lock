@@ -5,42 +5,42 @@
       "last_modified": "2026-08-06T00:10:29Z",
       "resolved": "github:NixOS/nixpkgs/70ce234312134a463ba7728e94da2486a1d237ac?lastModified=1785975029"
     },
-    "nodejs@26.13.1": {
-      "last_modified": "2026-11-21T08:18:15Z",
+    "nodejs@26.14.0": {
+      "last_modified": "2026-12-01T01:59:09Z",
       "plugin_version": "0.0.6",
-      "resolved": "github:NixOS/nixpkgs/93a9ed0a866099a230ed5146a5bb7d16fd5c9b14#nodejs_26",
+      "resolved": "github:NixOS/nixpkgs/478c8314389ef60a6286b825d8ab363ab62f73bd#nodejs_26",
       "source": "devbox-search",
-      "version": "26.13.1",
+      "version": "26.14.0",
       "systems": {
         "aarch64-darwin": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/a1w6d4q0cvrih7vnk3spf274c8ds438i-nodejs-26.13.1",
+              "path": "/nix/store/y5mahjvpklq6f4xz0rwp473mc7jdsvvk-nodejs-26.14.0",
               "default": true
             }
           ],
-          "store_path": "/nix/store/a1w6d4q0cvrih7vnk3spf274c8ds438i-nodejs-26.13.1"
+          "store_path": "/nix/store/y5mahjvpklq6f4xz0rwp473mc7jdsvvk-nodejs-26.14.0"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/2i6qk0wimn4mzv16al4bf6n154axknrw-nodejs-26.13.1",
+              "path": "/nix/store/iy6cr69szc72p5v4xh211h3ix40zmib9-nodejs-26.14.0",
               "default": true
             }
           ],
-          "store_path": "/nix/store/2i6qk0wimn4mzv16al4bf6n154axknrw-nodejs-26.13.1"
+          "store_path": "/nix/store/iy6cr69szc72p5v4xh211h3ix40zmib9-nodejs-26.14.0"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/d9i3p0ykvcz4f3jnpgjxmr7xa5yikibc-nodejs-26.13.1",
+              "path": "/nix/store/033czn1118y9p607y3fhvpmzyp0w0rm4-nodejs-26.14.0",
               "default": true
             }
           ],
-          "store_path": "/nix/store/d9i3p0ykvcz4f3jnpgjxmr7xa5yikibc-nodejs-26.13.1"
+          "store_path": "/nix/store/033czn1118y9p607y3fhvpmzyp0w0rm4-nodejs-26.14.0"
         }
       }
     }
