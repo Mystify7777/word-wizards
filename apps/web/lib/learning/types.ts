@@ -82,3 +82,28 @@ export type ExercisePresentation =
   | MultipleChoicePresentation
   | SpellingPresentation
   | DirectManipulationPresentation;
+
+/**
+ * The expected response for an exercise. Mock data only: it lives behind the learning service and is never sent to
+ * the client. Learners only ever receive an `ExerciseEvaluation`.
+ */
+type ExerciseSolutionBase = {
+  /** Why the answer is what it is. Shown to the learner after they check. */
+  explanation: string;
+  exerciseId: string;
+};
+
+export type ExerciseSolution =
+  | (ExerciseSolutionBase & { optionId: string; type: "recognition" })
+  | (ExerciseSolutionBase & { optionId: string; type: "multiple_choice" })
+  | (ExerciseSolutionBase & { accepted: string[]; type: "spelling" })
+  | (ExerciseSolutionBase & { tileIds: string[]; type: "direct_manipulation" });
+
+export type ExerciseEvaluation = {
+  correct: boolean;
+  /** The expected answer, in words the learner can read. */
+  expected: string;
+  explanation: string;
+};
+
+export type ExerciseCheckResult = { evaluation: ExerciseEvaluation; ok: true } | { error: string; ok: false };
