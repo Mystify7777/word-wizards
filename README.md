@@ -73,6 +73,27 @@ watch mode from `apps/web`:
 npm run test:watch -w apps/web
 ```
 
+### Browser smoke tests
+
+`npm run test:e2e` drives a real browser through the learner demo path: catalogue, theme, lesson, a wrong answer and a
+retry, correct answers, and the completion state. It also checks keyboard-only use and that the page does not scroll
+sideways on a phone-sized screen. The tests use the mock lesson content, so the answers are fixed.
+
+The learner area requires a signed-in user, so the tests need local Supabase Auth. The seeded users have no passwords
+on purpose, so the tests sign a new learner up through the real sign-up form. That relies on email confirmations
+being off, as they are in `supabase/config.toml`.
+
+Before the first run:
+
+1. Start Supabase (see [Running supabase](#running-supabase)) and put its URL and key in `apps/web/.env.local`, as
+   described in `apps/web/.env.example`.
+2. Install the test browser once: `npx playwright install chromium`.
+
+Then run `npm run test:e2e` from the repository root. It builds the app, which takes about a minute and needs internet
+access for the fonts, and starts it on port 3100. Set `E2E_PORT` to use another port, or `E2E_BASE_URL` to test a
+server you already started. Failed runs keep a trace in `apps/web/test-results`; open one with
+`npx playwright show-trace <trace.zip>`.
+
 ## Running supabase
 
 ```bash

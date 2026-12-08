@@ -25,7 +25,8 @@
     "format": "turbo format",
     "lint": "turbo lint",
     "lint:fix": "turbo lint:fix",
-    "test": "turbo test"
+    "test": "turbo test",
+    "test:e2e": "turbo test:e2e"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
