@@ -22,3 +22,63 @@ export type ExerciseAttempt = {
   startedAt: string;
   completedAt?: string;
 };
+
+/**
+ * Mock presentation data for an exercise: what the learner sees and can interact with.
+ *
+ * This is deliberately separate from `Exercise` (the content contract) and never contains expected answers.
+ */
+export type ExerciseVisual = {
+  /** A glyph standing in for an image. */
+  symbol: string;
+  /**
+   * Accessible description of the picture. It says what the picture shows without naming the answer, so a
+   * screen-reader user can solve the exercise too.
+   */
+  label: string;
+};
+
+export type ExerciseChoiceOption = {
+  id: string;
+  label: string;
+};
+
+export type ExerciseTile = {
+  id: string;
+  label: string;
+};
+
+type ExercisePresentationBase = {
+  exerciseId: string;
+  instruction: string;
+};
+
+export type RecognitionPresentation = ExercisePresentationBase & {
+  type: "recognition";
+  options: ExerciseChoiceOption[];
+  visual: ExerciseVisual;
+};
+
+export type MultipleChoicePresentation = ExercisePresentationBase & {
+  type: "multiple_choice";
+  options: ExerciseChoiceOption[];
+  prompt: string;
+};
+
+export type SpellingPresentation = ExercisePresentationBase & {
+  type: "spelling";
+  prompt: string;
+  visual?: ExerciseVisual;
+};
+
+export type DirectManipulationPresentation = ExercisePresentationBase & {
+  type: "direct_manipulation";
+  prompt: string;
+  tiles: ExerciseTile[];
+};
+
+export type ExercisePresentation =
+  | RecognitionPresentation
+  | MultipleChoicePresentation
+  | SpellingPresentation
+  | DirectManipulationPresentation;

@@ -1,5 +1,6 @@
+import { mockExercisePresentations } from "./mock-content";
 import { mockExerciseAttempts, mockExercises } from "./mock-data";
-import type { Exercise, ExerciseAttempt } from "./types";
+import type { Exercise, ExerciseAttempt, ExercisePresentation } from "./types";
 
 export async function getExercisesByLessonId(lessonId: string): Promise<Exercise[]> {
   return mockExercises
@@ -23,4 +24,27 @@ export async function getExerciseAttemptById(
   attemptId: string,
 ): Promise<ExerciseAttempt | null> {
   return (await getExerciseAttempts(learnerId, exerciseId)).find((attempt) => attempt.id === attemptId) ?? null;
+}
+
+export async function getExercisePresentation(
+  lessonId: string,
+  exerciseId: string,
+): Promise<ExercisePresentation | null> {
+  if (!(await getExerciseById(lessonId, exerciseId))) {
+    return null;
+  }
+
+  return mockExercisePresentations.find((presentation) => presentation.exerciseId === exerciseId) ?? null;
+}
+
+/** Presentations for a lesson's published exercises, in exercise order. Exercises without one are omitted. */
+export async function getExercisePresentationsByLessonId(lessonId: string): Promise<ExercisePresentation[]> {
+  const exercises = await getExercisesByLessonId(lessonId);
+
+  return exercises.flatMap((exercise) => {
+    const presentation = mockExercisePresentations.find((candidate) => candidate.exerciseId === exercise.id);
+
+    // A presentation of the wrong type cannot be rendered for this exercise, so treat it as missing.
+    return presentation && presentation.type === exercise.type ? [presentation] : [];
+  });
 }
