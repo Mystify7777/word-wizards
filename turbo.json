@@ -13,6 +13,10 @@
     "format": {},
     "lint": {},
     "lint:fix": {},
-    "test": {}
+    "test": {},
+    "test:e2e": {
+      "cache": false,
+      "env": ["CI", "E2E_*", "NEXT_PUBLIC_SUPABASE_*", "PLAYWRIGHT_*"]
+    }
   }
 }
