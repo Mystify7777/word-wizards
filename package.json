@@ -25,7 +25,7 @@
     "format": "turbo format",
     "lint": "turbo lint",
     "lint:fix": "turbo lint:fix",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "turbo test"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
