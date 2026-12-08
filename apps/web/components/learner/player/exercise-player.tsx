@@ -1,15 +1,16 @@
 "use client";
 
-import { ArrowRightIcon, CheckCircleIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { ExerciseStage, exerciseTypeLabels } from "@/components/learner/player/exercise-stage";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import type { LessonType } from "@/lib/catalogue/types";
+import { checkExercise } from "@/lib/learning/actions";
 import type { ExerciseResponse } from "@/lib/learning/response";
-import type { Exercise, ExercisePresentation } from "@/lib/learning/types";
+import type { Exercise, ExerciseEvaluation, ExercisePresentation } from "@/lib/learning/types";
 import { cn } from "@/lib/utils";
 
 type ExercisePlayerProps = {
@@ -24,9 +25,17 @@ type ExercisePlayerProps = {
   presentations: ExercisePresentation[];
 };
 
-function ExitLink({ href, label }: { href: string; label: string }) {
+function ExitLink({
+  href,
+  label,
+  variant = "outline",
+}: {
+  href: string;
+  label: string;
+  variant?: "default" | "outline";
+}) {
   return (
-    <Link className={cn(buttonVariants({ variant: "outline" }))} href={href}>
+    <Link className={cn(buttonVariants({ variant }))} href={href}>
       {label}
     </Link>
   );
@@ -60,8 +69,9 @@ function PositionIndicator({ current, exercises }: { current: number; exercises:
 /**
  * Hosts a lesson's exercises as one continuous experience.
  *
- * Progression is internal state (no route per exercise). Reaching `exercises.length` means every exercise has been
- * passed and the player shows its completion transition.
+ * Progression is internal state (no route per exercise). For each exercise the learner responds, checks the answer,
+ * and sees feedback. A correct answer unlocks the next exercise; an incorrect one offers a retry. Reaching
+ * `exercises.length` means every exercise has been passed and the player shows its completion state.
  */
 export function ExercisePlayer({
   exercises,
@@ -72,18 +82,42 @@ export function ExercisePlayer({
   presentations,
 }: ExercisePlayerProps) {
   const [position, setPosition] = useState(0);
-  // The learner's response to the current exercise. Evaluation of it is not part of the renderers.
+  // Everything below describes the current exercise and is cleared when the learner moves on.
   const [response, setResponse] = useState<ExerciseResponse | null>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const previousPosition = useRef(position);
+  const [evaluation, setEvaluation] = useState<ExerciseEvaluation | null>(null);
+  const [checkError, setCheckError] = useState<string | null>(null);
+  const [isChecking, setIsChecking] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+  // How many exercises the learner moved past without a correct answer, so the completion state can be honest.
+  const [skippedCount, setSkippedCount] = useState(0);
 
-  // Move focus to the new heading when the learner advances so keyboard and screen reader users keep their place.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const focusKey = `${position}:${retryCount}`;
+  const previousFocusKey = useRef(focusKey);
+
+  // Move focus to the heading when the learner advances or retries so keyboard and screen reader users keep their
+  // place.
   useEffect(() => {
-    if (previousPosition.current !== position) {
-      previousPosition.current = position;
+    if (previousFocusKey.current !== focusKey) {
+      previousFocusKey.current = focusKey;
       headingRef.current?.focus();
     }
-  }, [position]);
+  }, [focusKey]);
+
+  // Move focus to the feedback when a result arrives so it is read out; the next Tab reaches the follow-up action.
+  useEffect(() => {
+    if (evaluation) {
+      feedbackRef.current?.focus();
+    }
+  }, [evaluation]);
+
+  function resetExerciseState() {
+    setResponse(null);
+    setEvaluation(null);
+    setCheckError(null);
+    setIsChecking(false);
+  }
 
   const total = exercises.length;
   const lessonLabel = `${lessonType === "lab" ? "Lab" : "Tutorial"} · ${lessonTitle}`;
@@ -109,7 +143,6 @@ export function ExercisePlayer({
   const exercise = isFinished ? null : exercises[position];
 
   if (isFinished || !exercise) {
-    // Transition point: the full completion experience (summary, progress update) builds on this state.
     return (
       <Card>
         <CardHeader>
@@ -125,14 +158,17 @@ export function ExercisePlayer({
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            You have worked through all {total} {total === 1 ? "exercise" : "exercises"} in this lesson.
+            {skippedCount === 0
+              ? `You completed all ${total} ${total === 1 ? "exercise" : "exercises"} in this lesson.`
+              : `You reached the end of this lesson. You skipped ${skippedCount} ${skippedCount === 1 ? "exercise" : "exercises"}.`}
           </p>
         </CardContent>
         <CardFooter className="flex flex-wrap justify-between gap-3">
-          <ExitLink href={exitHref} label={exitLabel} />
+          <ExitLink href={exitHref} label={exitLabel} variant="default" />
           <Button
             onClick={() => {
-              setResponse(null);
+              resetExerciseState();
+              setSkippedCount(0);
               setPosition(0);
             }}
             variant="ghost"
@@ -144,7 +180,51 @@ export function ExercisePlayer({
     );
   }
 
+  const presentation =
+    presentations.find((candidate) => candidate.exerciseId === exercise.id && candidate.type === exercise.type) ?? null;
   const isLast = position === total - 1;
+  const hasResult = evaluation !== null;
+
+  async function handleCheck(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!(exercise && presentation && response) || isChecking || hasResult) {
+      return;
+    }
+
+    setIsChecking(true);
+    setCheckError(null);
+
+    try {
+      const result = await checkExercise({ exerciseId: exercise.id, lessonId: exercise.lessonId, response });
+
+      if (result.ok) {
+        setEvaluation(result.evaluation);
+      } else {
+        setCheckError(result.error);
+      }
+    } catch {
+      setCheckError("We couldn't check your answer. Please try again.");
+    } finally {
+      setIsChecking(false);
+    }
+  }
+
+  function advance(skipped: boolean) {
+    if (skipped) {
+      setSkippedCount((current) => current + 1);
+    }
+
+    resetExerciseState();
+    setPosition((current) => current + 1);
+  }
+
+  function handleRetry() {
+    // Keep the learner's response so they can adjust it rather than start over.
+    setEvaluation(null);
+    setCheckError(null);
+    setRetryCount((current) => current + 1);
+  }
 
   return (
     <Card>
@@ -153,45 +233,93 @@ export function ExercisePlayer({
         <PositionIndicator current={position + 1} exercises={exercises} />
       </CardHeader>
 
-      <CardContent className="space-y-5">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold tracking-widest text-primary uppercase">
-            {exerciseTypeLabels[exercise.type]}
-          </p>
-          <h2 className="font-heading text-xl font-semibold outline-none" ref={headingRef} tabIndex={-1}>
-            {exercise.title}
-          </h2>
-        </div>
+      <form className="contents" noValidate onSubmit={handleCheck}>
+        <CardContent className="space-y-5">
+          <div className="space-y-1">
+            <p className="text-xs font-semibold tracking-widest text-primary uppercase">
+              {exerciseTypeLabels[exercise.type]}
+            </p>
+            <h2 className="font-heading text-xl font-semibold outline-none" ref={headingRef} tabIndex={-1}>
+              {exercise.title}
+            </h2>
+          </div>
 
-        <ExerciseStage
-          exercise={exercise}
-          key={exercise.id}
-          onResponseChange={setResponse}
-          presentation={
-            presentations.find(
-              (candidate) => candidate.exerciseId === exercise.id && candidate.type === exercise.type,
-            ) ?? null
-          }
-          response={response}
-        />
+          <ExerciseStage
+            disabled={isChecking || hasResult}
+            exercise={exercise}
+            key={exercise.id}
+            onResponseChange={setResponse}
+            presentation={presentation}
+            response={response}
+          />
 
-        <div aria-live="polite" className="min-h-12 border border-border p-3 text-sm text-muted-foreground">
-          Feedback appears here after you check your answer.
-        </div>
-      </CardContent>
+          <div
+            aria-label="Feedback"
+            aria-live="polite"
+            className={cn(
+              "min-h-12 space-y-1 border p-3 text-sm outline-none",
+              evaluation?.correct && "border-primary bg-primary/5",
+              evaluation && !evaluation.correct && "border-destructive/60 bg-destructive/5",
+              !evaluation && "border-border text-muted-foreground",
+            )}
+            ref={feedbackRef}
+            role="status"
+            tabIndex={-1}
+          >
+            {evaluation ? (
+              <>
+                <p className="flex items-center gap-2 font-semibold">
+                  {evaluation.correct ? (
+                    <CheckCircleIcon className="text-primary" size={18} weight="fill" />
+                  ) : (
+                    <XCircleIcon className="text-destructive" size={18} weight="fill" />
+                  )}
+                  {evaluation.correct ? "Correct" : "Not quite"}
+                </p>
+                {evaluation.correct ? null : (
+                  <p>
+                    Expected answer: <strong>{evaluation.expected}</strong>
+                  </p>
+                )}
+                <p className="text-muted-foreground">{evaluation.explanation}</p>
+              </>
+            ) : isChecking ? (
+              "Checking your answer…"
+            ) : checkError ? (
+              checkError
+            ) : presentation ? (
+              "Check your answer to see feedback."
+            ) : null}
+          </div>
+        </CardContent>
 
-      <CardFooter className="flex flex-wrap justify-between gap-3">
-        <ExitLink href={exitHref} label={exitLabel} />
-        <Button
-          onClick={() => {
-            setResponse(null);
-            setPosition((current) => current + 1);
-          }}
-        >
-          {isLast ? "Finish lesson" : "Next exercise"}
-          <ArrowRightIcon data-icon="inline-end" />
-        </Button>
-      </CardFooter>
+        <CardFooter className="flex flex-wrap justify-between gap-3">
+          <ExitLink href={exitHref} label={exitLabel} />
+          {/* Each action has its own key so React never turns one button into another mid-click. */}
+          {evaluation?.correct || !presentation ? (
+            <Button key="next" onClick={() => advance(!evaluation?.correct)} type="button">
+              {isLast ? "Finish lesson" : "Next exercise"}
+              <ArrowRightIcon data-icon="inline-end" />
+            </Button>
+          ) : evaluation ? (
+            <Button key="retry" onClick={handleRetry} type="button">
+              Try again
+            </Button>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {/* If checking keeps failing, the learner can move on instead of being stuck. */}
+              {checkError && !isChecking ? (
+                <Button key="skip" onClick={() => advance(true)} type="button" variant="ghost">
+                  Skip exercise
+                </Button>
+              ) : null}
+              <Button disabled={!response || isChecking} key="check" type="submit">
+                {isChecking ? "Checking…" : "Check answer"}
+              </Button>
+            </div>
+          )}
+        </CardFooter>
+      </form>
     </Card>
   );
 }

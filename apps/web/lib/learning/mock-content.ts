@@ -1,4 +1,4 @@
-import type { ExercisePresentation } from "./types";
+import type { ExercisePresentation, ExerciseSolution } from "./types";
 
 /** Mock presentation data keyed by `Exercise.id`. Expected answers are intentionally not part of it. */
 export const mockExercisePresentations: ExercisePresentation[] = [
@@ -123,6 +123,76 @@ export const mockExercisePresentations: ExercisePresentation[] = [
       { id: "sit", label: "Please sit down." },
     ],
     prompt: "Someone you have just met says, “Nice to meet you!”",
+    type: "multiple_choice",
+  },
+];
+
+/** Mock expected answers keyed by `Exercise.id`. Server-side only: never import this from a client component. */
+export const mockExerciseSolutions: ExerciseSolution[] = [
+  {
+    exerciseId: "animal-names-recognition",
+    explanation: "The picture shows a cat.",
+    optionId: "cat",
+    type: "recognition",
+  },
+  {
+    accepted: ["dog"],
+    exerciseId: "animal-names-spelling",
+    explanation: "The picture shows a dog.",
+    type: "spelling",
+  },
+  {
+    exerciseId: "animal-sounds-choice",
+    explanation: "A cow says “moo”.",
+    optionId: "cow",
+    type: "multiple_choice",
+  },
+  {
+    exerciseId: "describing-animals-manipulation",
+    explanation: "The subject comes first, then the verb, then the describing word.",
+    tileIds: ["the", "elephant", "is", "big"],
+    type: "direct_manipulation",
+  },
+  {
+    exerciseId: "wild-animals-recognition",
+    explanation: "The picture shows a lion.",
+    optionId: "lion",
+    type: "recognition",
+  },
+  {
+    exerciseId: "food-basics-recognition",
+    explanation: "The picture shows bread.",
+    optionId: "bread",
+    type: "recognition",
+  },
+  {
+    exerciseId: "drinks-choice",
+    explanation: "Tea is usually served hot.",
+    optionId: "tea",
+    type: "multiple_choice",
+  },
+  {
+    exerciseId: "daily-activities-choice",
+    explanation: "For a regular habit with “I”, use the base form of the verb.",
+    optionId: "brush",
+    type: "multiple_choice",
+  },
+  {
+    accepted: ["up"],
+    exerciseId: "talking-about-routines-spelling",
+    explanation: "“Wake up” means to stop sleeping.",
+    type: "spelling",
+  },
+  {
+    exerciseId: "ordering-food-manipulation",
+    explanation: "A polite order starts with “I would like” and ends with “please”.",
+    tileIds: ["i", "would", "like", "a", "coffee", "please"],
+    type: "direct_manipulation",
+  },
+  {
+    exerciseId: "meeting-people-choice",
+    explanation: "“Nice to meet you too.” is the natural reply.",
+    optionId: "nice-too",
     type: "multiple_choice",
   },
 ];
