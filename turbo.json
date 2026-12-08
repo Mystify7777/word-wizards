@@ -12,6 +12,7 @@
     },
     "format": {},
     "lint": {},
-    "lint:fix": {}
+    "lint:fix": {},
+    "test": {}
   }
 }

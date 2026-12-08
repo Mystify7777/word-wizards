@@ -51,6 +51,28 @@ devbox shell
 
 Then steps from [Baremetal](#baremetal)
 
+## Verification
+
+Run these from the repository root. They do not need Supabase or Docker.
+
+| Command               | What it checks                                               |
+| --------------------- | ------------------------------------------------------------ |
+| `npm run lint`        | Biome lint and formatting                                    |
+| `npm run check-types` | Next.js route type generation, then the TypeScript compiler  |
+| `npm test`            | Unit and component tests (Vitest, Testing Library and jsdom) |
+| `npm run build`       | Production build                                             |
+
+`apps/web` is the only workspace with tests today. `packages/constants` and `packages/types` have no test script, so
+`npm test` skips them instead of pretending they were tested. A failing test makes `npm test` exit with a non-zero
+status.
+
+Tests live next to the code they cover as `*.test.ts` and `*.test.tsx` files. While working on a change, run them in
+watch mode from `apps/web`:
+
+```bash
+npm run test:watch -w apps/web
+```
+
 ## Running supabase
 
 ```bash
