@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { ExercisePlayer } from "@/components/learner/player/exercise-player";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCatalogueById, getLearnerLessonById, getThemeById } from "@/lib/catalogue/service";
-import { getExercisesByLessonId } from "@/lib/learning/service";
+import { getExercisePresentationsByLessonId, getExercisesByLessonId } from "@/lib/learning/service";
 
 export default async function LessonPage({
   params,
@@ -60,7 +60,10 @@ export default async function LessonPage({
     );
   }
 
-  const exercises = await getExercisesByLessonId(lesson.id);
+  const [exercises, presentations] = await Promise.all([
+    getExercisesByLessonId(lesson.id),
+    getExercisePresentationsByLessonId(lesson.id),
+  ]);
   const themeHref = `/protected/learner/catalogue/${catalogue.id}/theme/${theme.id}`;
 
   const progressLabel =
@@ -101,6 +104,7 @@ export default async function LessonPage({
         exitLabel="Back to lessons"
         lessonTitle={lesson.title}
         lessonType={lesson.type}
+        presentations={presentations}
       />
     </div>
   );

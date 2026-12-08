@@ -8,7 +8,8 @@ import { ExerciseStage, exerciseTypeLabels } from "@/components/learner/player/e
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import type { LessonType } from "@/lib/catalogue/types";
-import type { Exercise } from "@/lib/learning/types";
+import type { ExerciseResponse } from "@/lib/learning/response";
+import type { Exercise, ExercisePresentation } from "@/lib/learning/types";
 import { cn } from "@/lib/utils";
 
 type ExercisePlayerProps = {
@@ -19,6 +20,8 @@ type ExercisePlayerProps = {
   exitLabel: string;
   lessonTitle: string;
   lessonType: LessonType;
+  /** Presentation data for the exercises. Exercises without an entry render as unavailable. */
+  presentations: ExercisePresentation[];
 };
 
 function ExitLink({ href, label }: { href: string; label: string }) {
@@ -60,8 +63,17 @@ function PositionIndicator({ current, exercises }: { current: number; exercises:
  * Progression is internal state (no route per exercise). Reaching `exercises.length` means every exercise has been
  * passed and the player shows its completion transition.
  */
-export function ExercisePlayer({ exercises, exitHref, exitLabel, lessonTitle, lessonType }: ExercisePlayerProps) {
+export function ExercisePlayer({
+  exercises,
+  exitHref,
+  exitLabel,
+  lessonTitle,
+  lessonType,
+  presentations,
+}: ExercisePlayerProps) {
   const [position, setPosition] = useState(0);
+  // The learner's response to the current exercise. Evaluation of it is not part of the renderers.
+  const [response, setResponse] = useState<ExerciseResponse | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const previousPosition = useRef(position);
 
@@ -118,7 +130,13 @@ export function ExercisePlayer({ exercises, exitHref, exitLabel, lessonTitle, le
         </CardContent>
         <CardFooter className="flex flex-wrap justify-between gap-3">
           <ExitLink href={exitHref} label={exitLabel} />
-          <Button onClick={() => setPosition(0)} variant="ghost">
+          <Button
+            onClick={() => {
+              setResponse(null);
+              setPosition(0);
+            }}
+            variant="ghost"
+          >
             Replay lesson
           </Button>
         </CardFooter>
@@ -145,7 +163,17 @@ export function ExercisePlayer({ exercises, exitHref, exitLabel, lessonTitle, le
           </h2>
         </div>
 
-        <ExerciseStage exercise={exercise} key={exercise.id} />
+        <ExerciseStage
+          exercise={exercise}
+          key={exercise.id}
+          onResponseChange={setResponse}
+          presentation={
+            presentations.find(
+              (candidate) => candidate.exerciseId === exercise.id && candidate.type === exercise.type,
+            ) ?? null
+          }
+          response={response}
+        />
 
         <div aria-live="polite" className="min-h-12 border border-border p-3 text-sm text-muted-foreground">
           Feedback appears here after you check your answer.
@@ -154,7 +182,12 @@ export function ExercisePlayer({ exercises, exitHref, exitLabel, lessonTitle, le
 
       <CardFooter className="flex flex-wrap justify-between gap-3">
         <ExitLink href={exitHref} label={exitLabel} />
-        <Button onClick={() => setPosition((current) => current + 1)}>
+        <Button
+          onClick={() => {
+            setResponse(null);
+            setPosition((current) => current + 1);
+          }}
+        >
           {isLast ? "Finish lesson" : "Next exercise"}
           <ArrowRightIcon data-icon="inline-end" />
         </Button>
