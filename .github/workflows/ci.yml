@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, types and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+      # package.json requires npm 12, which is newer than the npm that ships with Node.
+      - run: npm install --global npm@12
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run check-types
+      - run: npm test
+
+  e2e:
+    name: Browser smoke tests
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+      - run: npm install --global npm@12
+      - run: npm ci
+
+      # Local Supabase Auth, using the CLI version pinned in package-lock.json.
+      - name: Start Supabase
+        run: npx supabase start
+        env:
+          # Google sign-in is enabled in supabase/config.toml and reads these. The tests do not use it.
+          SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ci-placeholder
+          SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ci-placeholder
+      - name: Point the app at Supabase
+        run: |
+          npx supabase status -o json > "$RUNNER_TEMP/supabase-status.json"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$(jq -r '.API_URL' "$RUNNER_TEMP/supabase-status.json")"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(jq -r '.PUBLISHABLE_KEY // .ANON_KEY' "$RUNNER_TEMP/supabase-status.json")"
+          } > apps/web/.env.local
+
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+      - name: Run smoke tests
+        run: npm run test:e2e
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          if-no-files-found: ignore
+          retention-days: 7
