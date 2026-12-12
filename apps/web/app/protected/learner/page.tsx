@@ -1,6 +1,7 @@
 import { ArrowRightIcon, CheckIcon, LockKeyIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 
+import { ContinueLearningCard } from "@/components/learner/continue-learning-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getLearnerOverview } from "@/lib/learner/service";
 
@@ -46,39 +47,7 @@ export default async function LearnerOverviewPage() {
         <h2 className="font-heading text-xl font-semibold" id="continue-learning">
           Continue Learning
         </h2>
-        <Card>
-          <CardHeader>
-            <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
-              {overview.currentLearning.catalogue}
-            </p>
-            <CardTitle>{overview.currentLearning.theme}</CardTitle>
-            <CardDescription>{overview.currentLearning.lesson}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span>Lesson progress</span>
-                <span className="font-medium">{overview.currentLearning.progress}%</span>
-              </div>
-              <div
-                aria-label={`${overview.currentLearning.progress}% complete`}
-                aria-valuemax={100}
-                aria-valuemin={0}
-                aria-valuenow={overview.currentLearning.progress}
-                className="h-2 bg-muted"
-                role="progressbar"
-              >
-                <div className="h-full bg-primary" style={{ width: `${overview.currentLearning.progress}%` }} />
-              </div>
-            </div>
-            <Link
-              className="inline-flex h-10 items-center justify-center gap-1.5 bg-primary px-6 text-xs font-semibold tracking-widest text-primary-foreground uppercase transition-all hover:bg-primary/80 focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:outline-none"
-              href={`/protected/learner/catalogue/${overview.currentLearning.catalogueId}/theme/${overview.currentLearning.themeId}`}
-            >
-              Continue <ArrowRightIcon size={16} />
-            </Link>
-          </CardContent>
-        </Card>
+        <ContinueLearningCard continueLearning={overview.currentLearning} />
       </section>
 
       <div className="grid gap-4 md:grid-cols-2">

@@ -1,4 +1,4 @@
-import type { Catalogue, Lesson, LessonProgress, Theme } from "./types";
+import type { Catalogue, Lesson, LessonProgress, ThemeRecord } from "./types";
 
 export const mockCatalogues: Catalogue[] = [
   {
@@ -30,7 +30,7 @@ export const mockCatalogues: Catalogue[] = [
   },
 ];
 
-export const mockThemes: Theme[] = [
+export const mockThemes: ThemeRecord[] = [
   {
     availability: "available",
     catalogueId: "letters-and-words",
@@ -38,7 +38,6 @@ export const mockThemes: Theme[] = [
     id: "everyday-animals",
     name: "Everyday Animals",
     order: 1,
-    progress: 60,
     slug: "everyday-animals",
     status: "published",
     visual: "🐾",
@@ -50,7 +49,6 @@ export const mockThemes: Theme[] = [
     id: "food-and-drinks",
     name: "Food & Drinks",
     order: 2,
-    progress: 20,
     slug: "food-and-drinks",
     status: "published",
     visual: "🍎",
@@ -62,7 +60,6 @@ export const mockThemes: Theme[] = [
     id: "daily-life",
     name: "Daily Life",
     order: 3,
-    progress: 0,
     slug: "daily-life",
     status: "published",
     visual: "☀️",
@@ -74,7 +71,6 @@ export const mockThemes: Theme[] = [
     id: "daily-routines",
     name: "Daily Routines",
     order: 1,
-    progress: 35,
     slug: "daily-routines",
     status: "published",
     visual: "🕘",
@@ -86,7 +82,6 @@ export const mockThemes: Theme[] = [
     id: "at-the-restaurant",
     name: "At the Restaurant",
     order: 2,
-    progress: 0,
     slug: "at-the-restaurant",
     status: "published",
     visual: "🍽️",
@@ -98,7 +93,6 @@ export const mockThemes: Theme[] = [
     id: "making-plans",
     name: "Making Plans",
     order: 3,
-    progress: 0,
     slug: "making-plans",
     status: "published",
     visual: "📅",
@@ -110,7 +104,6 @@ export const mockThemes: Theme[] = [
     id: "introductions",
     name: "Introductions",
     order: 1,
-    progress: 0,
     slug: "introductions",
     status: "published",
     visual: "👋",
@@ -122,7 +115,6 @@ export const mockThemes: Theme[] = [
     id: "shopping",
     name: "Shopping",
     order: 2,
-    progress: 0,
     slug: "shopping",
     status: "published",
     visual: "🛍️",
@@ -134,7 +126,6 @@ export const mockThemes: Theme[] = [
     id: "travel",
     name: "Travel",
     order: 3,
-    progress: 0,
     slug: "travel",
     status: "published",
     visual: "🧳",

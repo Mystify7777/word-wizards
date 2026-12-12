@@ -1,3 +1,6 @@
+import { getLearnerLessonContexts } from "@/lib/catalogue/service";
+
+import { selectContinueLearning } from "./continue-learning";
 import { mockContentUnlocks, mockLearnerOverview, mockLearnerProfile, mockLearnerWallet } from "./mock-data";
 import type { ContentUnlock, LearnerOverview, LearnerProfile, LearnerWallet } from "./types";
 
@@ -6,7 +9,7 @@ export async function getLearnerProfile(): Promise<LearnerProfile> {
 }
 
 export async function getLearnerOverview(): Promise<LearnerOverview> {
-  return mockLearnerOverview;
+  return { ...mockLearnerOverview, currentLearning: selectContinueLearning(await getLearnerLessonContexts()) };
 }
 
 export async function getLearnerWallet(): Promise<LearnerWallet> {

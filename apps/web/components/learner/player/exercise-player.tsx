@@ -8,6 +8,13 @@ import { ExerciseStage, exerciseTypeLabels } from "@/components/learner/player/e
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import type { LessonType } from "@/lib/catalogue/types";
+import { completeLesson } from "@/lib/learner/actions";
+import {
+  isLessonCompleted,
+  NO_SKIPS,
+  type SkippedExercises,
+  type SkipReason,
+} from "@/lib/learner/lesson-completion-rules";
 import { checkExercise } from "@/lib/learning/actions";
 import type { ExerciseResponse } from "@/lib/learning/response";
 import type { Exercise, ExerciseEvaluation, ExercisePresentation } from "@/lib/learning/types";
@@ -39,6 +46,27 @@ function ExitLink({
       {label}
     </Link>
   );
+}
+
+/** What happened to the exercises that were not answered, in words, for the end-of-lesson screen. */
+function describeSkips(skipped: SkippedExercises): string {
+  const sentences = ["You reached the end of this lesson."];
+
+  if (skipped.unavailable > 0) {
+    sentences.push(
+      `${skipped.unavailable} ${skipped.unavailable === 1 ? "exercise was" : "exercises were"} not available.`,
+    );
+  }
+
+  if (skipped.check_failed > 0) {
+    sentences.push(
+      `You skipped ${skipped.check_failed} ${skipped.check_failed === 1 ? "exercise" : "exercises"} because checking failed.`,
+    );
+  }
+
+  sentences.push("The lesson is not marked complete.");
+
+  return sentences.join(" ");
 }
 
 function PositionIndicator({ current, exercises }: { current: number; exercises: Exercise[] }) {
@@ -89,7 +117,9 @@ export function ExercisePlayer({
   const [isChecking, setIsChecking] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   // How many exercises the learner moved past without a correct answer, so the completion state can be honest.
-  const [skippedCount, setSkippedCount] = useState(0);
+  const [skipped, setSkipped] = useState<SkippedExercises>(NO_SKIPS);
+  // Whether the finished lesson has been recorded as completed. Only a lesson with no skipped exercises is recorded.
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   const headingRef = useRef<HTMLHeadingElement>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
@@ -112,6 +142,24 @@ export function ExercisePlayer({
     }
   }, [evaluation]);
 
+  async function saveCompletion() {
+    const lessonId = exercises[0]?.lessonId;
+
+    if (!lessonId) {
+      return;
+    }
+
+    setSaveState("saving");
+
+    try {
+      const result = await completeLesson({ lessonId });
+
+      setSaveState(result.ok ? "saved" : "error");
+    } catch {
+      setSaveState("error");
+    }
+  }
+
   function resetExerciseState() {
     setResponse(null);
     setEvaluation(null);
@@ -120,6 +168,7 @@ export function ExercisePlayer({
   }
 
   const total = exercises.length;
+  const lessonCompleted = isLessonCompleted(skipped);
   const lessonLabel = `${lessonType === "lab" ? "Lab" : "Tutorial"} · ${lessonTitle}`;
 
   if (total === 0) {
@@ -153,28 +202,43 @@ export function ExercisePlayer({
             tabIndex={-1}
           >
             <CheckCircleIcon className="text-primary" size={22} weight="duotone" />
-            Lesson complete
+            {lessonCompleted ? "Lesson complete" : "End of lesson"}
           </h2>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-2">
           <p className="text-sm text-muted-foreground">
-            {skippedCount === 0
+            {lessonCompleted
               ? `You completed all ${total} ${total === 1 ? "exercise" : "exercises"} in this lesson.`
-              : `You reached the end of this lesson. You skipped ${skippedCount} ${skippedCount === 1 ? "exercise" : "exercises"}.`}
+              : describeSkips(skipped)}
+          </p>
+          <p aria-live="polite" className="text-sm font-medium" role="status">
+            {saveState === "saving" ? "Saving your progress…" : null}
+            {saveState === "saved" ? "Progress saved." : null}
+            {saveState === "error" ? "We couldn't save your progress." : null}
           </p>
         </CardContent>
         <CardFooter className="flex flex-wrap justify-between gap-3">
           <ExitLink href={exitHref} label={exitLabel} variant="default" />
-          <Button
-            onClick={() => {
-              resetExerciseState();
-              setSkippedCount(0);
-              setPosition(0);
-            }}
-            variant="ghost"
-          >
-            Replay lesson
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {saveState === "error" ? (
+              <Button key="retry-save" onClick={() => void saveCompletion()} type="button" variant="outline">
+                Try saving again
+              </Button>
+            ) : null}
+            <Button
+              disabled={saveState === "saving"}
+              key="replay"
+              onClick={() => {
+                resetExerciseState();
+                setSkipped(NO_SKIPS);
+                setSaveState("idle");
+                setPosition(0);
+              }}
+              variant="ghost"
+            >
+              Replay lesson
+            </Button>
+          </div>
         </CardFooter>
       </Card>
     );
@@ -210,13 +274,17 @@ export function ExercisePlayer({
     }
   }
 
-  function advance(skipped: boolean) {
-    if (skipped) {
-      setSkippedCount((current) => current + 1);
-    }
+  function advance(reason: SkipReason | null) {
+    const afterThis = reason ? { ...skipped, [reason]: skipped[reason] + 1 } : skipped;
 
+    setSkipped(afterThis);
     resetExerciseState();
     setPosition((current) => current + 1);
+
+    // Reaching the end records the lesson as completed, unless the rules say skipped exercises stop that.
+    if (isLast && isLessonCompleted(afterThis)) {
+      void saveCompletion();
+    }
   }
 
   function handleRetry() {
@@ -297,7 +365,7 @@ export function ExercisePlayer({
           <ExitLink href={exitHref} label={exitLabel} />
           {/* Each action has its own key so React never turns one button into another mid-click. */}
           {evaluation?.correct || !presentation ? (
-            <Button key="next" onClick={() => advance(!evaluation?.correct)} type="button">
+            <Button key="next" onClick={() => advance(evaluation?.correct ? null : "unavailable")} type="button">
               {isLast ? "Finish lesson" : "Next exercise"}
               <ArrowRightIcon data-icon="inline-end" />
             </Button>
@@ -309,7 +377,7 @@ export function ExercisePlayer({
             <div className="flex flex-wrap gap-2">
               {/* If checking keeps failing, the learner can move on instead of being stuck. */}
               {checkError && !isChecking ? (
-                <Button key="skip" onClick={() => advance(true)} type="button" variant="ghost">
+                <Button key="skip" onClick={() => advance("check_failed")} type="button" variant="ghost">
                   Skip exercise
                 </Button>
               ) : null}

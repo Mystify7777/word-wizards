@@ -1,10 +1,11 @@
-import { mockCatalogues, mockThemes } from "../catalogue/mock-data";
+import { averageProgress } from "../catalogue/progress";
+import type { Catalogue, Theme } from "../catalogue/types";
 import type { CatalogueProgress, DayStreak, OverallProgress, TodayActivity, TodaysProgress, WeeklyGoal } from "./types";
 
 // ─── Progress-specific mock data ─────────────────────────────────────────────
 // Only data that is genuinely unique to the Progress feature lives here.
-// Catalogue and theme data (names, IDs, progress values) are read directly
-// from lib/catalogue/mock-data so there is a single source of truth.
+// Theme and catalogue progress is not stored anywhere: it is derived from lesson state
+// (see lib/catalogue/service) and passed into the functions below.
 
 export const rawTodayActivities: TodayActivity[] = [
   { completed: true, id: "act-1", title: "Complete Everyday Animals review" },
@@ -25,10 +26,11 @@ export const rawWeeklyDays: DayStreak[] = [
 
 // ─── Computed progress functions ──────────────────────────────────────────────
 
-export function getComputedOverallProgress(): OverallProgress {
-  const totalThemes = mockThemes.length;
-  const completedThemes = mockThemes.filter((t) => t.progress === 100).length;
+export function computeOverallProgress(themes: Theme[]): OverallProgress {
+  const totalThemes = themes.length;
+  const completedThemes = themes.filter((theme) => theme.progress === 100).length;
   const percentage = totalThemes > 0 ? Math.round((completedThemes / totalThemes) * 100) : 0;
+
   return { completedThemes, percentage, totalThemes };
 }
 
@@ -57,16 +59,21 @@ export function getComputedWeeklyGoal(): WeeklyGoal {
   return { completedDaysCount, days, streakCount, targetDays };
 }
 
-export function getComputedCatalogueProgress(): CatalogueProgress[] {
-  return mockCatalogues
+export function computeCatalogueProgress(catalogues: Catalogue[], themes: Theme[]): CatalogueProgress[] {
+  return catalogues
     .slice()
     .sort((a, b) => a.order - b.order)
     .map((catalogue) => {
-      const themes = mockThemes.filter((t) => t.catalogueId === catalogue.id);
-      const totalThemes = themes.length;
-      const completedThemes = themes.filter((t) => t.progress === 100).length;
-      const totalProgressSum = themes.reduce((acc, t) => acc + t.progress, 0);
-      const percentage = totalThemes > 0 ? Math.round(totalProgressSum / totalThemes) : 0;
-      return { completedThemes, id: catalogue.id, name: catalogue.name, percentage, totalThemes };
+      const catalogueThemes = themes.filter((theme) => theme.catalogueId === catalogue.id);
+      const completedThemes = catalogueThemes.filter((theme) => theme.progress === 100).length;
+      const percentage = averageProgress(catalogueThemes.map((theme) => theme.progress));
+
+      return {
+        completedThemes,
+        id: catalogue.id,
+        name: catalogue.name,
+        percentage,
+        totalThemes: catalogueThemes.length,
+      };
     });
 }

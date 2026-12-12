@@ -1,13 +1,14 @@
+import { getAllThemes, getCatalogues } from "../catalogue/service";
 import {
-  getComputedCatalogueProgress,
-  getComputedOverallProgress,
+  computeCatalogueProgress,
+  computeOverallProgress,
   getComputedTodaysProgress,
   getComputedWeeklyGoal,
 } from "./mock-progress-data";
 import type { CatalogueProgress, OverallProgress, TodaysProgress, WeeklyGoal } from "./types";
 
 export async function getOverallProgress(): Promise<OverallProgress> {
-  return getComputedOverallProgress();
+  return computeOverallProgress(await getAllThemes());
 }
 
 export async function getTodaysProgress(): Promise<TodaysProgress> {
@@ -19,5 +20,5 @@ export async function getWeeklyGoal(): Promise<WeeklyGoal> {
 }
 
 export async function getCatalogueProgress(): Promise<CatalogueProgress[]> {
-  return getComputedCatalogueProgress();
+  return computeCatalogueProgress(await getCatalogues(), await getAllThemes());
 }
