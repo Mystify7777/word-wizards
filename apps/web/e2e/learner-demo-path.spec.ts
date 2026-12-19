@@ -52,6 +52,7 @@ test("a learner works through a lesson from the catalogue to completion", async 
   // Completion, then back to the theme's lessons.
   await expect(page.getByRole("heading", { name: /Lesson complete/ })).toBeVisible();
   await expect(page.getByText("You completed all 2 exercises in this lesson.")).toBeVisible();
+  await expect(page.getByText("Progress saved.")).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await page.getByRole("link", { name: "Back to lessons" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Everyday Animals" })).toBeVisible();

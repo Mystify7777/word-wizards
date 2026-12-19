@@ -1,4 +1,4 @@
-import type { ContentUnlock, LearnerOverview, LearnerProfile, LearnerWallet } from "./types";
+import type { ContentUnlock, LearnerOverviewRecord, LearnerProfile, LearnerWallet } from "./types";
 
 export const mockLearnerProfile: LearnerProfile = {
   displayName: "Learner",
@@ -42,15 +42,7 @@ export const mockContentUnlocks: ContentUnlock[] = [
   },
 ];
 
-export const mockLearnerOverview: LearnerOverview = {
-  currentLearning: {
-    catalogue: "Letters & Words",
-    catalogueId: "letters-and-words",
-    lesson: "Common Animal Words",
-    progress: 60,
-    theme: "Everyday Animals",
-    themeId: "everyday-animals",
-  },
+export const mockLearnerOverview: LearnerOverviewRecord = {
   learnerName: "Learner",
   nextUnlock: {
     requirement: "Complete 2 more lessons in Letters & Words",

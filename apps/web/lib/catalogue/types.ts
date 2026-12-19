@@ -25,6 +25,9 @@ export type Theme = {
   visual: string;
 };
 
+/** What is stored for a theme. Its progress is derived from lesson state, so it is not part of the stored record. */
+export type ThemeRecord = Omit<Theme, "progress">;
+
 export type LessonType = "tutorial" | "lab";
 
 export type Lesson = {
